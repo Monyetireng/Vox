@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.VolumeUp
@@ -90,7 +91,8 @@ fun StudioScreen(
     presets: List<Preset>,
     hasMicPermission: Boolean,
     onRequestMicPermission: () -> Unit,
-    onOpenAiBrainTab: () -> Unit
+    onOpenAiBrainTab: () -> Unit,
+    onOpenLiveVoiceTab: () -> Unit = {}
 ) {
     val isLiveEnabled by viewModel.isLiveEnabled.collectAsStateWithLifecycle()
     val liveVol by viewModel.liveVolumePercent.collectAsStateWithLifecycle()
@@ -374,16 +376,47 @@ fun StudioScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Buka tab AI Brain untuk co-pilot penuh & simpan preset →",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = CyberCyan,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .clickable { onOpenAiBrainTab() }
-                        .padding(vertical = 4.dp)
-                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Buka AI Brain →",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = CyberCyan,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clickable { onOpenAiBrainTab() }
+                            .padding(vertical = 4.dp)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = 44.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(AuraNeonLime.copy(alpha = 0.14f))
+                            .border(1.dp, AuraNeonLime.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                            .clickable { onOpenLiveVoiceTab() }
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .testTag("studio_open_live_voice_button"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.RecordVoiceOver,
+                            contentDescription = "Buka Percakapan Suara Gemini Live",
+                            tint = AuraNeonLime,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Live Voice AI",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = AuraNeonLime,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
         }
 

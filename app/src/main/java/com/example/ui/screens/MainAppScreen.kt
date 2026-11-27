@@ -86,6 +86,7 @@ private data class NavDestination(
 fun MainAppScreen(viewModel: VoiceChangerViewModel, currentUser: FirebaseUser) {
     val context = LocalContext.current
     var selectedTab by remember { mutableIntStateOf(0) }
+    var aiBrainSubTab by remember { mutableIntStateOf(0) }
     var hubSubTab by remember { mutableIntStateOf(0) }
 
     val presets by viewModel.allPresets.collectAsStateWithLifecycle()
@@ -270,9 +271,20 @@ fun MainAppScreen(viewModel: VoiceChangerViewModel, currentUser: FirebaseUser) {
                                 presets = presets,
                                 hasMicPermission = hasMicPermission,
                                 onRequestMicPermission = requestNeededPermissions,
-                                onOpenAiBrainTab = { selectedTab = 1 }
+                                onOpenAiBrainTab = {
+                                    aiBrainSubTab = 0
+                                    selectedTab = 1
+                                },
+                                onOpenLiveVoiceTab = {
+                                    aiBrainSubTab = 2
+                                    selectedTab = 1
+                                }
                             )
-                            1 -> AiBrainScreen(viewModel = viewModel)
+                            1 -> AiBrainScreen(
+                                viewModel = viewModel,
+                                activeMode = aiBrainSubTab,
+                                onModeChange = { aiBrainSubTab = it }
+                            )
                             2 -> PresetsScreen(
                                 viewModel = viewModel,
                                 presets = presets,

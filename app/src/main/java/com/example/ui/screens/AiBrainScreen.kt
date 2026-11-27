@@ -45,7 +45,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -79,8 +78,11 @@ import com.example.viewmodel.VoiceChangerViewModel
 import java.util.Locale
 
 @Composable
-fun AiBrainScreen(viewModel: VoiceChangerViewModel) {
-    var activeMode by remember { mutableIntStateOf(0) } // 0 = Voice Architect, 1 = Streaming Co-Pilot
+fun AiBrainScreen(
+    viewModel: VoiceChangerViewModel,
+    activeMode: Int = 0,
+    onModeChange: (Int) -> Unit = {}
+) {
 
     val aiPresetState by viewModel.aiPresetState.collectAsStateWithLifecycle()
     val chatHistory by viewModel.chatHistory.collectAsStateWithLifecycle()
@@ -171,7 +173,7 @@ fun AiBrainScreen(viewModel: VoiceChangerViewModel) {
                         .heightIn(min = 44.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(if (selected) activeColor.copy(alpha = 0.16f) else Color.Transparent)
-                        .clickable { activeMode = idx }
+                        .clickable { onModeChange(idx) }
                         .testTag("ai_mode_tab_$idx"),
                     contentAlignment = Alignment.Center
                 ) {
