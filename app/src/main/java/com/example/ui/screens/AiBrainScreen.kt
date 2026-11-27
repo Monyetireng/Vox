@@ -158,14 +158,19 @@ fun AiBrainScreen(viewModel: VoiceChangerViewModel) {
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf(0 to "Arsitek Suara AI", 1 to "Co-Pilot Chat").forEach { (idx, label) ->
+            listOf(
+                0 to "Arsitek DSP",
+                1 to "Co-Pilot Chat",
+                2 to "Live Voice"
+            ).forEach { (idx, label) ->
                 val selected = activeMode == idx
+                val activeColor = if (idx == 2) AuraNeonLime else CyberCyan
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 44.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) CyberCyan.copy(alpha = 0.16f) else Color.Transparent)
+                        .background(if (selected) activeColor.copy(alpha = 0.16f) else Color.Transparent)
                         .clickable { activeMode = idx }
                         .testTag("ai_mode_tab_$idx"),
                     contentAlignment = Alignment.Center
@@ -173,7 +178,7 @@ fun AiBrainScreen(viewModel: VoiceChangerViewModel) {
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (selected) CyberCyan else TextSecondary
+                        color = if (selected) activeColor else TextSecondary
                     )
                 }
             }
@@ -181,7 +186,8 @@ fun AiBrainScreen(viewModel: VoiceChangerViewModel) {
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        if (activeMode == 0) {
+        when (activeMode) {
+            0 -> {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -382,8 +388,9 @@ fun AiBrainScreen(viewModel: VoiceChangerViewModel) {
                     }
                 }
             }
-        } else {
-            // Mode 1: Streaming AuraBrain Co-Pilot Chat
+            }
+            1 -> {
+                // Mode 1: Streaming AuraBrain Co-Pilot Chat
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -531,6 +538,11 @@ fun AiBrainScreen(viewModel: VoiceChangerViewModel) {
                         Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Kirim Pesan", tint = ObsidianBg)
                     }
                 }
+            }
+            }
+            else -> {
+                // Mode 2: Gemini Live API Real-Time Voice Conversation
+                LiveVoicePanel(viewModel = viewModel)
             }
         }
     }

@@ -20,6 +20,11 @@ import com.example.ai.AiGeneratedPreset
 import com.example.ai.AiPluginBlueprint
 import com.example.ai.AiUiState
 import com.example.ai.AuraAiRepository
+import com.example.ai.AuraLiveVoiceManager
+import com.example.ai.LiveTranscriptItem
+import com.example.ai.LiveVoiceEngineBridge
+import com.example.ai.LiveVoiceOption
+import com.example.ai.LiveVoiceState
 import com.example.audio.AudioProcessor
 import com.example.audio.CustomCreatedSdkPlugin
 import com.example.audio.ThirdPartyPluginRegistry
@@ -79,6 +84,66 @@ class VoiceChangerViewModel(
     private val aiRepository = AuraAiRepository()
 
     val audioProcessor = AudioProcessor()
+
+    private val liveVoiceManager = AuraLiveVoiceManager(
+        context = context,
+        bridge = object : LiveVoiceEngineBridge {
+            override fun getStatusSummary(): String = buildEngineContextSummary()
+
+            override fun applyDspFromLiveTool(
+                pitch: Float?,
+                formant: Float?,
+                echoDelay: Int?,
+                reverbDecay: Float?,
+                distortion: Float?,
+                presetLabel: String?
+            ): String {
+                val appliedPitch = (pitch ?: _pitchState.value).coerceIn(0.5f, 2.0f)
+                val appliedFormant = (formant ?: _formantState.value).coerceIn(-10f, 10f)
+                val appliedEcho = (echoDelay ?: _echoDelayState.value).coerceIn(0, 1000)
+                val appliedReverb = (reverbDecay ?: _reverbDecayState.value).coerceIn(0f, 1f)
+                val appliedDistort = (distortion ?: _distortionState.value).coerceIn(0f, 1f)
+
+                _pitchState.value = appliedPitch
+                audioProcessor.currentPitch = appliedPitch
+                _formantState.value = appliedFormant
+                audioProcessor.currentFormant = appliedFormant
+                _echoDelayState.value = appliedEcho
+                audioProcessor.currentEchoDelay = appliedEcho
+                _reverbDecayState.value = appliedReverb
+                audioProcessor.currentReverbDecay = appliedReverb
+                _distortionState.value = appliedDistort
+                audioProcessor.currentDistortion = appliedDistort
+                _activePresetId.value = null
+                _activeCloudPresetId.value = null
+
+                viewModelScope.launch {
+                    pushOverlayState()
+                }
+                val label = presetLabel?.takeIf { it.isNotBlank() } ?: "Live AI Tuning"
+                VoiceSelfAdaptationEngine.logEvent("GEMINI_LIVE_TOOL: $label (Pitch=$appliedPitch, Formant=$appliedFormant, Echo=${appliedEcho}ms)")
+                return "DSP '$label' diterapkan: Pitch=${String.format(Locale.US, "%.2f", appliedPitch)}x, Formant=${String.format(Locale.US, "%.1f", appliedFormant)}, Echo=${appliedEcho}ms, Reverb=${(appliedReverb * 100).toInt()}%, Distorsi=${(appliedDistort * 100).toInt()}%"
+            }
+
+            override fun setTargetAppFromLiveTool(appName: String): String {
+                val trimmed = appName.trim()
+                if (trimmed.isNotEmpty()) {
+                    viewModelScope.launch {
+                        if (!_targetAppsList.value.contains(trimmed)) {
+                            addCustomTargetApp(trimmed)
+                        } else {
+                            setTargetOverlayApp(trimmed)
+                        }
+                    }
+                }
+                return "Aplikasi target diarahkan ke $trimmed."
+            }
+        }
+    )
+
+    val liveVoiceState: StateFlow<LiveVoiceState> = liveVoiceManager.state
+    val liveSelectedVoice: StateFlow<LiveVoiceOption> = liveVoiceManager.selectedVoice
+    val liveTranscripts: StateFlow<List<LiveTranscriptItem>> = liveVoiceManager.transcripts
     private val prefs = application.getSharedPreferences(
         "auravoice_prefs_${currentUserId.take(12)}",
         Context.MODE_PRIVATE
@@ -372,6 +437,7 @@ class VoiceChangerViewModel(
             )
 
     fun stopEngineAndOverlayForSignOut() {
+        liveVoiceManager.stopImmediately()
         audioProcessor.stopLiveLoopback()
         _isLiveEnabled.value = false
         if (_isOverlayEnabled.value) {
@@ -385,6 +451,7 @@ class VoiceChangerViewModel(
     override fun onCleared() {
         super.onCleared()
         activeInstance = null
+        liveVoiceManager.stopImmediately()
         try {
             context.unregisterReceiver(overlayReceiver)
         } catch (_: Exception) {}
@@ -674,6 +741,32 @@ class VoiceChangerViewModel(
             )
         )
         _chatStreamState.value = AiUiState.Idle
+    }
+
+    // ---------------- GEMINI LIVE API (REAL-TIME VOICE CONVERSATION) ----------------
+    fun selectLiveVoiceOption(option: LiveVoiceOption) {
+        liveVoiceManager.selectVoice(option)
+    }
+
+    fun startGeminiLiveConversation() {
+        if (_isLiveEnabled.value) {
+            audioProcessor.stopLiveLoopback()
+            _isLiveEnabled.value = false
+            pushOverlayState()
+        }
+        liveVoiceManager.startConversation(viewModelScope)
+    }
+
+    fun stopGeminiLiveConversation() {
+        liveVoiceManager.stopConversation(viewModelScope)
+    }
+
+    fun sendGeminiLiveText(text: String) {
+        liveVoiceManager.sendTextPrompt(text, viewModelScope)
+    }
+
+    fun clearLiveTranscripts() {
+        liveVoiceManager.clearTranscripts()
     }
 
     fun generateAiDspPlugin(prompt: String) {
