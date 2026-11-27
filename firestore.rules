@@ -1,0 +1,205 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Schema Validators ---
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.targetOverlayApp is string && data.targetOverlayApp.size() >= 1 && data.targetOverlayApp.size() <= 50 &&
+             data.calibratedVocalTone is string && data.calibratedVocalTone.size() >= 1 && data.calibratedVocalTone.size() <= 60 &&
+             data.calibratedPitchHz is int && data.calibratedPitchHz >= 0 && data.calibratedPitchHz <= 2000 &&
+             data.calibratedResonance is string && data.calibratedResonance.size() >= 1 && data.calibratedResonance.size() <= 60 &&
+             data.calibratedNoiseDb is int && data.calibratedNoiseDb >= -120 && data.calibratedNoiseDb <= 0 &&
+             data.autoAdaptationEnabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudPreset(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.description is string && data.description.size() <= 240 &&
+             data.iconName is string && data.iconName.size() >= 1 && data.iconName.size() <= 30 &&
+             (data.pitch is float || data.pitch is int) && data.pitch >= 0.5 && data.pitch <= 2.0 &&
+             (data.formant is float || data.formant is int) && data.formant >= -10.0 && data.formant <= 10.0 &&
+             data.echoDelay is int && data.echoDelay >= 0 && data.echoDelay <= 1000 &&
+             (data.reverbDecay is float || data.reverbDecay is int) && data.reverbDecay >= 0.0 && data.reverbDecay <= 1.0 &&
+             (data.distortion is float || data.distortion is int) && data.distortion >= 0.0 && data.distortion <= 1.0 &&
+             data.customCreated is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudUsageStat(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.dayOfWeek is string && data.dayOfWeek.size() >= 1 && data.dayOfWeek.size() <= 20 &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+             data.presetName is string && data.presetName.size() >= 1 && data.presetName.size() <= 60 &&
+             data.appsOverlaid is string && data.appsOverlaid.size() >= 1 && data.appsOverlaid.size() <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCloudDspPlugin(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 300 &&
+             data.developer is string && data.developer.size() >= 1 && data.developer.size() <= 80 &&
+             data.algorithmType in ['PHASER_SWEEP', 'SOFT_OVERDRIVE', 'BITCRUSHER', 'MEGAPHONE_BANDPASS'] &&
+             (data.param1 is float || data.param1 is int) && data.param1 >= 0.0 && data.param1 <= 1.0 &&
+             (data.param2 is float || data.param2 is int) && data.param2 >= 0.0 && data.param2 <= 1.0 &&
+             data.pluginEnabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'targetOverlayApp',
+                         'calibratedVocalTone', 'calibratedPitchHz',
+                         'calibratedResonance', 'calibratedNoiseDb',
+                         'autoAdaptationEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'photoUrl', 'targetOverlayApp',
+                         'calibratedVocalTone', 'calibratedPitchHz',
+                         'calibratedResonance', 'calibratedNoiseDb',
+                         'autoAdaptationEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'photoUrl', 'targetOverlayApp',
+                         'calibratedVocalTone', 'calibratedPitchHz',
+                         'calibratedResonance', 'calibratedNoiseDb',
+                         'autoAdaptationEnabled', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /presets/{presetId} {
+        allow get: if isOwner(userId) && isValidId(presetId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(presetId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'description', 'iconName',
+                           'pitch', 'formant', 'echoDelay', 'reverbDecay',
+                           'distortion', 'customCreated', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'description', 'iconName',
+                           'pitch', 'formant', 'echoDelay', 'reverbDecay',
+                           'distortion', 'customCreated', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCloudPreset(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(presetId) &&
+                         isValidCloudPreset(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'description', 'iconName',
+                           'pitch', 'formant', 'echoDelay', 'reverbDecay',
+                           'distortion', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(presetId);
+      }
+
+      match /usageStats/{statId} {
+        allow get: if isOwner(userId) && isValidId(statId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(statId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'dayOfWeek', 'durationSeconds',
+                           'presetName', 'appsOverlaid', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'dayOfWeek', 'durationSeconds',
+                           'presetName', 'appsOverlaid', 'createdAt'
+                         ]) &&
+                         isValidCloudUsageStat(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(statId);
+      }
+
+      match /dspPlugins/{pluginId} {
+        allow get: if isOwner(userId) && isValidId(pluginId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(pluginId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'description', 'developer',
+                           'algorithmType', 'param1', 'param2',
+                           'pluginEnabled', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'description', 'developer',
+                           'algorithmType', 'param1', 'param2',
+                           'pluginEnabled', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCloudDspPlugin(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(pluginId) &&
+                         isValidCloudDspPlugin(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'param1', 'param2', 'pluginEnabled', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(pluginId);
+      }
+    }
+  }
+}

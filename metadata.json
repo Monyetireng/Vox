@@ -1,0 +1,6 @@
+{
+  "name": "NVIDIA AuraVoice",
+  "description": "Low-latency real-time voice changer with custom presets, gaming overlay, live statistics, encrypted cloud sync, and plugin collections.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

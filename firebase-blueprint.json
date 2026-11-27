@@ -1,0 +1,273 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated AuraVoice user profile and calibrated acoustic settings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google Sign-In."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional avatar photo URL."
+        },
+        "targetOverlayApp": {
+          "type": "string",
+          "description": "Selected target voice/game app for overlay adaptation."
+        },
+        "calibratedVocalTone": {
+          "type": "string",
+          "description": "Gemini AI calibrated vocal classification."
+        },
+        "calibratedPitchHz": {
+          "type": "integer",
+          "description": "Measured fundamental frequency F0 in Hz."
+        },
+        "calibratedResonance": {
+          "type": "string",
+          "description": "Calibrated resonance profile label."
+        },
+        "calibratedNoiseDb": {
+          "type": "integer",
+          "description": "Measured microphone noise floor in dB."
+        },
+        "autoAdaptationEnabled": {
+          "type": "boolean",
+          "description": "Whether automatic acoustic adaptation is enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "targetOverlayApp",
+        "calibratedVocalTone",
+        "calibratedPitchHz",
+        "calibratedResonance",
+        "calibratedNoiseDb",
+        "autoAdaptationEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudPreset": {
+      "title": "CloudPreset",
+      "description": "User-saved or AI-synthesized voice DSP preset.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the preset owner."
+        },
+        "name": {
+          "type": "string",
+          "description": "Preset title."
+        },
+        "description": {
+          "type": "string",
+          "description": "Preset description."
+        },
+        "iconName": {
+          "type": "string",
+          "description": "Icon identifier for UI rendering."
+        },
+        "pitch": {
+          "type": "number",
+          "description": "Pitch multiplier (0.5 to 2.0)."
+        },
+        "formant": {
+          "type": "number",
+          "description": "Formant resonance shift (-10.0 to 10.0)."
+        },
+        "echoDelay": {
+          "type": "integer",
+          "description": "Echo delay in milliseconds (0 to 1000)."
+        },
+        "reverbDecay": {
+          "type": "number",
+          "description": "Reverb decay ratio (0.0 to 1.0)."
+        },
+        "distortion": {
+          "type": "number",
+          "description": "Soft-clip distortion level (0.0 to 1.0)."
+        },
+        "customCreated": {
+          "type": "boolean",
+          "description": "Whether preset was custom created by user or AI."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "description",
+        "iconName",
+        "pitch",
+        "formant",
+        "echoDelay",
+        "reverbDecay",
+        "distortion",
+        "customCreated",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudUsageStat": {
+      "title": "CloudUsageStat",
+      "description": "Recorded live voice session telemetry entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the session owner."
+        },
+        "dayOfWeek": {
+          "type": "string",
+          "description": "Day label (e.g., Senin, Selasa)."
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Session duration in seconds."
+        },
+        "presetName": {
+          "type": "string",
+          "description": "Active preset name during session."
+        },
+        "appsOverlaid": {
+          "type": "string",
+          "description": "Target app name during session."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "dayOfWeek",
+        "durationSeconds",
+        "presetName",
+        "appsOverlaid",
+        "createdAt"
+      ]
+    },
+    "CloudDspPlugin": {
+      "title": "CloudDspPlugin",
+      "description": "Custom or Gemini AI architected real-time DSP plugin.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the plugin owner."
+        },
+        "name": {
+          "type": "string",
+          "description": "Plugin display name."
+        },
+        "description": {
+          "type": "string",
+          "description": "Plugin acoustic behavior summary."
+        },
+        "developer": {
+          "type": "string",
+          "description": "Author or AI architect attribution."
+        },
+        "algorithmType": {
+          "type": "string",
+          "enum": [
+            "PHASER_SWEEP",
+            "SOFT_OVERDRIVE",
+            "BITCRUSHER",
+            "MEGAPHONE_BANDPASS"
+          ],
+          "description": "Native DSP algorithm type."
+        },
+        "param1": {
+          "type": "number",
+          "description": "Primary normalized DSP parameter (0.0 to 1.0)."
+        },
+        "param2": {
+          "type": "number",
+          "description": "Secondary normalized DSP parameter (0.0 to 1.0)."
+        },
+        "pluginEnabled": {
+          "type": "boolean",
+          "description": "Whether the plugin is active in the live pipeline."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "description",
+        "developer",
+        "algorithmType",
+        "param1",
+        "param2",
+        "pluginEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Per-user AuraVoice profile and acoustic calibration document."
+    },
+    "/users/{userId}/presets/{presetId}": {
+      "schema": {
+        "$ref": "#/entities/CloudPreset"
+      },
+      "description": "User-scoped cloud-synced custom voice presets."
+    },
+    "/users/{userId}/usageStats/{statId}": {
+      "schema": {
+        "$ref": "#/entities/CloudUsageStat"
+      },
+      "description": "User-scoped live session usage statistics."
+    },
+    "/users/{userId}/dspPlugins/{pluginId}": {
+      "schema": {
+        "$ref": "#/entities/CloudDspPlugin"
+      },
+      "description": "User-scoped custom and AI-designed real-time DSP plugins."
+    }
+  }
+}
